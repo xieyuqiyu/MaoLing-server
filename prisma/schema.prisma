@@ -1,0 +1,71 @@
+// Prisma Schema 文件：定义数据源、生成器与模型
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// 账目类型枚举，仅允许收入或支出
+enum TransactionType {
+  income
+  expense
+}
+
+// 消费时间段枚举
+enum TimeSlot {
+  morning
+  noon
+  afternoon
+  evening
+  night
+}
+
+// Transaction 模型用于存储账目记录
+model Transaction {
+  id           String           @id @default(uuid()) @db.Char(36)
+  description  String           @db.VarChar(255)
+  amount       Decimal          @db.Decimal(12, 2)
+  currency     String           @default("CNY") @db.VarChar(8)
+  type         TransactionType
+  occurredAt   DateTime         @db.DateTime(0)
+  timeSlot     TimeSlot?
+  categoryId   String?          @db.Char(36)
+  category     Category?        @relation(fields: [categoryId], references: [id])
+  payTypeId    String?          @db.Char(36)
+  payType      PayType?         @relation(fields: [payTypeId], references: [id])
+  notes        String?          @db.VarChar(1024)
+  location     String?          @db.VarChar(255)
+  sourceText   String?          @db.Text
+  confidence   Decimal?         @db.Decimal(5, 4)
+  createdAt    DateTime         @default(now()) @db.DateTime(0)
+  updatedAt    DateTime         @updatedAt @db.DateTime(0)
+
+  @@index([categoryId])
+  @@index([payTypeId])
+}
+
+// Category 模型：消费分类，支持关键字别名
+model Category {
+  id        String        @id @default(uuid()) @db.Char(36)
+  name      String        @db.VarChar(64)
+  type      TransactionType
+  aliases   String?       @db.VarChar(512)
+  createdAt DateTime      @default(now()) @db.DateTime(0)
+  updatedAt DateTime      @updatedAt @db.DateTime(0)
+
+  transactions Transaction[]
+}
+
+// PayType 模型：支付方式，支持关键字别名
+model PayType {
+  id        String        @id @default(uuid()) @db.Char(36)
+  name      String        @db.VarChar(64)
+  aliases   String?       @db.VarChar(512)
+  createdAt DateTime      @default(now()) @db.DateTime(0)
+  updatedAt DateTime      @updatedAt @db.DateTime(0)
+
+  transactions Transaction[]
+}
